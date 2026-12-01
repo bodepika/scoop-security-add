@@ -1,0 +1,611 @@
+{
+    "$comment": "Fonte única de verdade do bucket scoop-security-add. bucket/<grupo>.json, scripts/install.ps1 e a tabela de ferramentas do README são gerados/validados a partir deste arquivo. Rode 'python tools/catalog.py generate' depois de editar. Os manifests próprios (bucket/subfinder.json, bucket/httpx.json, bucket/john.json) são escritos à mão.",
+    "bucket": {
+        "name": "scoop-security-add",
+        "url": "https://github.com/bodepika/scoop-security-add"
+    },
+    "buckets": {
+        "main": "https://github.com/ScoopInstaller/Main",
+        "extras": "https://github.com/ScoopInstaller/Extras",
+        "java": "https://github.com/ScoopInstaller/Java",
+        "nonportable": "https://github.com/ScoopInstaller/Nonportable"
+    },
+    "claudeMarketplaces": {
+        "claude-plugins-official": "anthropics/claude-plugins-official",
+        "anthropic-agent-skills": "anthropics/skills",
+        "anthropic-cybersecurity-skills": "mukul975/Anthropic-Cybersecurity-Skills",
+        "trailofbits": "trailofbits/skills",
+        "ponytail": "DietrichGebert/ponytail",
+        "context-mode": "mksglu/context-mode",
+        "thedotmack": "thedotmack/claude-mem"
+    },
+    "groups": {
+        "core": {
+            "title": "Base",
+            "description": "Base: Git, 7-Zip, uv (Python) e Eclipse Temurin JDK 25 (Java para ZAP e Ghidra).",
+            "tools": [
+                {
+                    "name": "git",
+                    "source": "scoop",
+                    "package": "main/git",
+                    "command": "git",
+                    "summary": "Git for Windows (portátil); o Claude Code usa o Git Bash",
+                    "homepage": "https://gitforwindows.org/"
+                },
+                {
+                    "name": "7zip",
+                    "source": "scoop",
+                    "package": "main/7zip",
+                    "command": "7z",
+                    "summary": "Compactador de arquivos (wordlists, amostras, dumps)",
+                    "homepage": "https://www.7-zip.org/"
+                },
+                {
+                    "name": "uv",
+                    "source": "scoop",
+                    "package": "main/uv",
+                    "command": "uv",
+                    "summary": "Gerenciador de pacotes e ferramentas Python (instala o sqlmap, Graphify e Headroom)",
+                    "homepage": "https://docs.astral.sh/uv/"
+                },
+                {
+                    "name": "jdk",
+                    "source": "scoop",
+                    "package": "java/temurin25-jdk",
+                    "command": "java",
+                    "summary": "Eclipse Temurin JDK 25 (define JAVA_HOME); exigido pelo Ghidra e pelo ZAP",
+                    "homepage": "https://adoptium.net/",
+                    "requirements": "O Ghidra exige JDK 25 no PATH; o ZAP aceita Java 17 ou mais novo."
+                }
+            ]
+        },
+        "ai": {
+            "title": "Claude",
+            "description": "Claude Code CLI (Scoop) e Claude Desktop (instalado por scripts/install.ps1 via WinGet ou instalador oficial por usuário).",
+            "tools": [
+                {
+                    "name": "claude-code",
+                    "source": "scoop",
+                    "package": "main/claude-code",
+                    "command": "claude",
+                    "summary": "Claude Code CLI (binário nativo oficial da Anthropic)",
+                    "homepage": "https://code.claude.com/",
+                    "requirements": "Precisa do Git for Windows (Git Bash), que vem no grupo core.",
+                    "requires": [
+                        "main/git"
+                    ]
+                },
+                {
+                    "name": "claude-gui",
+                    "source": "winget",
+                    "package": "Anthropic.Claude",
+                    "summary": "Claude Desktop, instalador oficial da Anthropic",
+                    "homepage": "https://claude.com/download",
+                    "requirements": "WinGet (--scope user) ou o instalador oficial por usuário (o MSIX exige admin por causa do serviço de sistema). Windows 10 2004 (19041) ou mais novo.",
+                    "direct": {
+                        "type": "msix",
+                        "url": {
+                            "x64": "https://claude.ai/api/desktop/win32/x64/msix/latest/redirect",
+                            "arm64": "https://claude.ai/api/desktop/win32/arm64/msix/latest/redirect"
+                        },
+                        "appxName": "Claude",
+                        "signer": "Anthropic",
+                        "uninstallKey": "AnthropicClaude",
+                        "userExe": "--silent"
+                    }
+                }
+            ]
+        },
+        "terminal": {
+            "title": "Terminal",
+            "description": "Windows Terminal e Oh My Posh.",
+            "tools": [
+                {
+                    "name": "windows-terminal",
+                    "source": "scoop",
+                    "package": "extras/windows-terminal",
+                    "command": "wt",
+                    "summary": "Windows Terminal (portátil)",
+                    "homepage": "https://github.com/microsoft/terminal",
+                    "requirements": "Menu de contexto: reg import \"$env:USERPROFILE\\scoop\\apps\\windows-terminal\\current\\install-context.reg\"."
+                },
+                {
+                    "name": "oh-my-posh",
+                    "source": "scoop",
+                    "package": "main/oh-my-posh",
+                    "command": "oh-my-posh",
+                    "summary": "Motor de temas para o prompt",
+                    "homepage": "https://ohmyposh.dev/",
+                    "requirements": "Ative no seu perfil (oh-my-posh init pwsh | Invoke-Expression) e instale uma Nerd Font; veja docs/post-install.md."
+                }
+            ]
+        },
+        "web": {
+            "title": "Web e Proxy",
+            "description": "Web e proxy: OWASP ZAP, Burp Suite, mitmproxy, sqlmap, ffuf, gobuster e nuclei.",
+            "requires": [
+                "java/temurin25-jdk",
+                "main/uv"
+            ],
+            "tools": [
+                {
+                    "name": "zaproxy",
+                    "source": "scoop",
+                    "package": "extras/zaproxy",
+                    "command": "zap",
+                    "summary": "OWASP ZAP: proxy de interceptação e scanner de aplicações web",
+                    "homepage": "https://www.zaproxy.org/",
+                    "requirements": "Precisa de Java 17+ (o jdk do grupo core é instalado antes)."
+                },
+                {
+                    "name": "burp-suite",
+                    "source": "scoop",
+                    "package": "nonportable/burp-suite-np",
+                    "admin": true,
+                    "summary": "Burp Suite (Community sem licença; Pro com licença)",
+                    "homepage": "https://portswigger.net/burp/communitydownload",
+                    "requirements": "Manifest não portátil: precisa de um PowerShell como administrador ('scoop install nonportable/burp-suite-np'). Num shell normal o install.ps1 mostra 'needs admin' em vez de falhar, e o metapackage não o inclui."
+                },
+                {
+                    "name": "mitmproxy",
+                    "source": "scoop",
+                    "package": "extras/mitmproxy",
+                    "command": "mitmproxy",
+                    "summary": "Proxy HTTPS interativo de linha de comando (mitmproxy, mitmdump, mitmweb)",
+                    "homepage": "https://mitmproxy.org/",
+                    "requirements": "Para interceptar HTTPS instale o certificado CA: abra http://mitm.it com o proxy ativo."
+                },
+                {
+                    "name": "sqlmap",
+                    "source": "uv-tool",
+                    "package": "sqlmap",
+                    "command": "sqlmap",
+                    "python": "3.13",
+                    "summary": "Detecção e exploração automática de SQL injection",
+                    "homepage": "https://sqlmap.org/",
+                    "requirements": "Não há manifest oficial no Scoop: instalado do PyPI com 'uv tool install sqlmap'."
+                },
+                {
+                    "name": "ffuf",
+                    "source": "scoop",
+                    "package": "main/ffuf",
+                    "command": "ffuf",
+                    "summary": "Fuzzer web rápido (diretórios, parâmetros, vhosts)",
+                    "homepage": "https://github.com/ffuf/ffuf"
+                },
+                {
+                    "name": "gobuster",
+                    "source": "scoop",
+                    "package": "main/gobuster",
+                    "command": "gobuster",
+                    "summary": "Força bruta de URIs, subdomínios DNS e virtual hosts",
+                    "homepage": "https://github.com/OJ/gobuster"
+                },
+                {
+                    "name": "nuclei",
+                    "source": "scoop",
+                    "package": "main/nuclei",
+                    "command": "nuclei",
+                    "summary": "Scanner de vulnerabilidades baseado em templates YAML",
+                    "homepage": "https://docs.projectdiscovery.io/tools/nuclei",
+                    "requirements": "Baixe/atualize os templates com 'nuclei -update-templates'. Sem build ARM64 (roda emulado)."
+                }
+            ]
+        },
+        "recon": {
+            "title": "Rede e Reconhecimento",
+            "description": "Rede e reconhecimento: nmap, Wireshark, subfinder, httpx e amass.",
+            "tools": [
+                {
+                    "name": "nmap",
+                    "source": "scoop",
+                    "package": "main/nmap",
+                    "command": "nmap",
+                    "summary": "Scanner de portas e serviços",
+                    "homepage": "https://nmap.org/",
+                    "requirements": "Para SYN scan e detecção de SO instale o Npcap como admin: \"$env:USERPROFILE\\scoop\\apps\\nmap\\current\\npcap.exe\"."
+                },
+                {
+                    "name": "wireshark",
+                    "source": "scoop",
+                    "package": "extras/wireshark",
+                    "command": "wireshark",
+                    "summary": "Análise de tráfego de rede",
+                    "homepage": "https://www.wireshark.org/",
+                    "requirements": "Para capturar pacotes instale o Npcap como admin (o instalador vem na pasta do app). Um único Npcap serve para nmap e Wireshark."
+                },
+                {
+                    "name": "subfinder",
+                    "source": "scoop",
+                    "package": "scoop-security-add/subfinder",
+                    "command": "subfinder",
+                    "summary": "Descoberta passiva de subdomínios (ProjectDiscovery)",
+                    "homepage": "https://github.com/projectdiscovery/subfinder",
+                    "requirements": "Manifest próprio deste bucket (não existe nos buckets oficiais). Chaves de API opcionais em %USERPROFILE%\\.config\\subfinder\\provider-config.yaml."
+                },
+                {
+                    "name": "httpx",
+                    "source": "scoop",
+                    "package": "scoop-security-add/httpx",
+                    "command": "httpx",
+                    "summary": "Sondagem HTTP rápida de hosts (status, título, tecnologias) da ProjectDiscovery",
+                    "homepage": "https://github.com/projectdiscovery/httpx",
+                    "requirements": "Manifest próprio deste bucket. Não confundir com o httpx do Python: se 'httpx' no PATH vier do pip, chame o executável pelo caminho do Scoop. Só x64."
+                },
+                {
+                    "name": "amass",
+                    "source": "scoop",
+                    "package": "main/amass",
+                    "command": "amass",
+                    "summary": "OWASP Amass: mapeamento de superfície de ataque e descoberta de ativos",
+                    "homepage": "https://owasp.org/www-project-amass/",
+                    "requirements": "Só x64 (roda emulado no ARM64)."
+                }
+            ]
+        },
+        "passwords": {
+            "title": "Senhas e Hashes",
+            "description": "Senhas e hashes: hashcat e John the Ripper (jumbo).",
+            "tools": [
+                {
+                    "name": "hashcat",
+                    "source": "scoop",
+                    "package": "main/hashcat",
+                    "command": "hashcat",
+                    "summary": "Recuperação de senhas acelerada por GPU",
+                    "homepage": "https://hashcat.net/hashcat/",
+                    "requirements": "Precisa de driver de GPU atualizado (CUDA/OpenCL/HIP). Só x64."
+                },
+                {
+                    "name": "john",
+                    "source": "scoop",
+                    "package": "scoop-security-add/john",
+                    "command": "john",
+                    "summary": "John the Ripper 1.9.0-jumbo-1 (build oficial da Openwall para Windows)",
+                    "homepage": "https://www.openwall.com/john/",
+                    "requirements": "Manifest próprio deste bucket (não existe nos buckets oficiais). Inclui os *2john (zip2john, office2john, ...). Só x64."
+                }
+            ]
+        },
+        "reversing": {
+            "title": "Engenharia Reversa",
+            "description": "Engenharia reversa: Ghidra, x64dbg, radare2, Cutter, HxD, dnSpyEx e Sysinternals.",
+            "requires": [
+                "java/temurin25-jdk"
+            ],
+            "tools": [
+                {
+                    "name": "ghidra",
+                    "source": "scoop",
+                    "package": "extras/ghidra",
+                    "command": "ghidraRun",
+                    "summary": "Framework de engenharia reversa da NSA (disassembler + decompilador)",
+                    "homepage": "https://ghidra-sre.org/",
+                    "requirements": "Precisa do JDK 25 no PATH (o jdk do grupo core é instalado antes). Só x64."
+                },
+                {
+                    "name": "x64dbg",
+                    "source": "scoop",
+                    "package": "extras/x64dbg",
+                    "command": "x64dbg",
+                    "summary": "Debugger x64/x32 para Windows",
+                    "homepage": "https://x64dbg.com/"
+                },
+                {
+                    "name": "radare2",
+                    "source": "scoop",
+                    "package": "main/radare2",
+                    "command": "r2",
+                    "summary": "Framework de engenharia reversa de linha de comando",
+                    "homepage": "https://www.radare.org/n/radare2.html"
+                },
+                {
+                    "name": "cutter",
+                    "source": "scoop",
+                    "package": "extras/cutter",
+                    "command": "cutter",
+                    "summary": "Interface gráfica (Qt) para o Rizin",
+                    "homepage": "https://cutter.re/",
+                    "requirements": "Só x64."
+                },
+                {
+                    "name": "hxd",
+                    "source": "scoop",
+                    "package": "extras/hxd",
+                    "command": "HxD",
+                    "summary": "Editor hexadecimal e de disco",
+                    "homepage": "https://mh-nexus.de/en/hxd/"
+                },
+                {
+                    "name": "dnspyex",
+                    "source": "scoop",
+                    "package": "extras/dnspyex",
+                    "command": "dnSpy.Console",
+                    "summary": "Debugger e editor de assemblies .NET (continuação do dnSpy)",
+                    "homepage": "https://github.com/dnSpyEx/dnSpy"
+                },
+                {
+                    "name": "sysinternals",
+                    "source": "scoop",
+                    "package": "extras/sysinternals",
+                    "command": "autorunsc",
+                    "summary": "Sysinternals Suite: Process Explorer, Procmon, Autoruns, Sigcheck e outros",
+                    "homepage": "https://learn.microsoft.com/sysinternals/",
+                    "requirements": "Algumas ferramentas (Procmon, drivers) pedem elevação na hora de rodar; aceite o EULA na primeira execução."
+                }
+            ]
+        },
+        "utilities": {
+            "title": "Utilidades",
+            "description": "Utilidades: CyberChef, KeePassXC, PuTTY e WinSCP.",
+            "tools": [
+                {
+                    "name": "cyberchef",
+                    "source": "scoop",
+                    "package": "extras/cyberchef",
+                    "summary": "Encode, decode, cripto e análise de dados rápida (offline)",
+                    "homepage": "https://gchq.github.io/CyberChef/"
+                },
+                {
+                    "name": "keepassxc",
+                    "source": "scoop",
+                    "package": "extras/keepassxc",
+                    "command": "keepassxc",
+                    "summary": "Cofre de senhas offline",
+                    "homepage": "https://keepassxc.org/"
+                },
+                {
+                    "name": "putty",
+                    "source": "scoop",
+                    "package": "extras/putty",
+                    "command": "putty",
+                    "summary": "Cliente SSH/Telnet/serial (putty, plink, pscp, puttygen)",
+                    "homepage": "https://www.chiark.greenend.org.uk/~sgtatham/putty/"
+                },
+                {
+                    "name": "winscp",
+                    "source": "scoop",
+                    "package": "extras/winscp",
+                    "command": "winscp",
+                    "summary": "Transferência de arquivos SFTP/SCP/FTP/WebDAV/S3",
+                    "homepage": "https://winscp.net/"
+                }
+            ]
+        },
+        "claude-extensions": {
+            "title": "Plugins e Skills do Claude Code",
+            "description": "Plugins dos marketplaces oficiais da Anthropic, da Trail of Bits e do Anthropic-Cybersecurity-Skills, as skills ofensivas do Claude-Red e as skills pessoais deste repositório (instalados por scripts/install.ps1; o metapackage instala só o Claude Code e o Git).",
+            "requires": [
+                "main/claude-code",
+                "main/git"
+            ],
+            "tools": [
+                {
+                    "name": "commit-commands",
+                    "source": "claude-plugin",
+                    "package": "commit-commands@claude-plugins-official",
+                    "summary": "Slash commands para commit, push e PR",
+                    "homepage": "https://github.com/anthropics/claude-plugins-official/tree/main/plugins/commit-commands"
+                },
+                {
+                    "name": "feature-dev",
+                    "source": "claude-plugin",
+                    "package": "feature-dev@claude-plugins-official",
+                    "summary": "Desenvolvimento guiado de features com agentes explorer/architect/reviewer",
+                    "homepage": "https://github.com/anthropics/claude-plugins-official/tree/main/plugins/feature-dev"
+                },
+                {
+                    "name": "code-review",
+                    "source": "claude-plugin",
+                    "package": "code-review@claude-plugins-official",
+                    "summary": "Revisão de pull requests com vários agentes",
+                    "homepage": "https://github.com/anthropics/claude-plugins-official/tree/main/plugins/code-review"
+                },
+                {
+                    "name": "pr-review-toolkit",
+                    "source": "claude-plugin",
+                    "package": "pr-review-toolkit@claude-plugins-official",
+                    "summary": "Agentes especializados de revisão de PR (testes, erros, tipos, comentários)",
+                    "homepage": "https://github.com/anthropics/claude-plugins-official/tree/main/plugins/pr-review-toolkit"
+                },
+                {
+                    "name": "security-guidance",
+                    "source": "claude-plugin",
+                    "package": "security-guidance@claude-plugins-official",
+                    "summary": "Alertas e revisão de segurança no código editado",
+                    "homepage": "https://github.com/anthropics/claude-plugins-official/tree/main/plugins/security-guidance"
+                },
+                {
+                    "name": "claude-md-management",
+                    "source": "claude-plugin",
+                    "package": "claude-md-management@claude-plugins-official",
+                    "summary": "Audita e melhora arquivos CLAUDE.md",
+                    "homepage": "https://github.com/anthropics/claude-plugins-official/tree/main/plugins/claude-md-management"
+                },
+                {
+                    "name": "skill-creator",
+                    "source": "claude-plugin",
+                    "package": "skill-creator@claude-plugins-official",
+                    "summary": "Cria, melhora e avalia skills",
+                    "homepage": "https://github.com/anthropics/claude-plugins-official/tree/main/plugins/skill-creator"
+                },
+                {
+                    "name": "frontend-design",
+                    "source": "claude-plugin",
+                    "package": "frontend-design@claude-plugins-official",
+                    "summary": "Orientações de design de frontend/UI de nível de produção",
+                    "homepage": "https://github.com/anthropics/claude-plugins-official/tree/main/plugins/frontend-design"
+                },
+                {
+                    "name": "document-skills",
+                    "source": "claude-plugin",
+                    "package": "document-skills@anthropic-agent-skills",
+                    "summary": "Skills de Excel, Word, PowerPoint e PDF",
+                    "homepage": "https://github.com/anthropics/skills"
+                },
+                {
+                    "name": "claude-security",
+                    "source": "claude-plugin",
+                    "package": "claude-security@claude-plugins-official",
+                    "summary": "Claude Security: varredura de vulnerabilidades no código, triagem de SARIF e patches revisados por agentes",
+                    "homepage": "https://github.com/anthropics/claude-plugins-official"
+                },
+                {
+                    "name": "cybersecurity-skills",
+                    "source": "claude-plugin",
+                    "package": "cybersecurity-skills@anthropic-cybersecurity-skills",
+                    "summary": "818 skills de cibersegurança (pentest, DFIR, threat intel, cloud, malware) mapeadas para MITRE ATT&CK, NIST CSF 2.0, ATLAS, D3FEND",
+                    "homepage": "https://github.com/mukul975/Anthropic-Cybersecurity-Skills",
+                    "requirements": "Plugin grande: centenas de skills aumentam a lista que o Claude carrega a cada sessão. Desative com 'claude plugin disable cybersecurity-skills@anthropic-cybersecurity-skills' quando não precisar."
+                },
+                {
+                    "name": "claude-red",
+                    "source": "claude-skill-repo",
+                    "package": "SnailSploit/Claude-Red",
+                    "path": "Skills",
+                    "summary": "Claude-Red: 79 skills de segurança ofensiva (SQLi, AD, EDR evasion, exploit dev, cloud, IA ...)",
+                    "homepage": "https://github.com/SnailSploit/Claude-Red",
+                    "requirements": "Não é plugin: o install.ps1 clona o repositório (git --depth 1) e copia cada pasta com SKILL.md para ~/.claude/skills/<nome>. -Update busca a versão nova e substitui as cópias. Use só em alvos autorizados."
+                },
+                {
+                    "name": "burpsuite-project-parser",
+                    "source": "claude-plugin",
+                    "package": "burpsuite-project-parser@trailofbits",
+                    "summary": "Trail of Bits: busca e extrai dados de projetos do Burp Suite (.burp)",
+                    "homepage": "https://github.com/trailofbits/skills"
+                },
+                {
+                    "name": "static-analysis",
+                    "source": "claude-plugin",
+                    "package": "static-analysis@trailofbits",
+                    "summary": "Trail of Bits: análise estática com CodeQL, Semgrep e SARIF",
+                    "homepage": "https://github.com/trailofbits/skills"
+                },
+                {
+                    "name": "variant-analysis",
+                    "source": "claude-plugin",
+                    "package": "variant-analysis@trailofbits",
+                    "summary": "Trail of Bits: encontra vulnerabilidades parecidas em toda a base de código",
+                    "homepage": "https://github.com/trailofbits/skills"
+                },
+                {
+                    "name": "insecure-defaults",
+                    "source": "claude-plugin",
+                    "package": "insecure-defaults@trailofbits",
+                    "summary": "Trail of Bits: detecta configurações padrão inseguras e credenciais fixas",
+                    "homepage": "https://github.com/trailofbits/skills"
+                },
+                {
+                    "name": "cvss-scoring",
+                    "source": "claude-plugin",
+                    "package": "cvss-scoring@trailofbits",
+                    "summary": "Trail of Bits: gera vetores CVSS v4.0 a partir da descrição da vulnerabilidade",
+                    "homepage": "https://github.com/trailofbits/skills"
+                },
+                {
+                    "name": "fp-check",
+                    "source": "claude-plugin",
+                    "package": "fp-check@trailofbits",
+                    "summary": "Trail of Bits: verificação sistemática de falsos positivos",
+                    "homepage": "https://github.com/trailofbits/skills"
+                },
+                {
+                    "name": "yara-authoring",
+                    "source": "claude-plugin",
+                    "package": "yara-authoring@trailofbits",
+                    "summary": "Trail of Bits: criação de regras YARA-X com lint e análise de qualidade",
+                    "homepage": "https://github.com/trailofbits/skills"
+                }
+            ]
+        },
+        "claude-tools": {
+            "title": "Ferramentas de Token e Contexto do Claude Code",
+            "description": "Economia de tokens/contexto no Claude Code: RTK, Graphify, Headroom MCP, Ponytail, Context Mode e Claude-Mem, instalados e conectados ao Claude Code por scripts/install.ps1 ou scripts/setup-claude.ps1 (o metapackage instala uv, RTK, Claude Code e Git).",
+            "requires": [
+                "main/claude-code",
+                "main/git",
+                "main/uv"
+            ],
+            "tools": [
+                {
+                    "name": "rtk",
+                    "source": "scoop",
+                    "package": "main/rtk",
+                    "command": "rtk",
+                    "summary": "RTK: reescreve comandos de shell para gastar menos tokens; hook global do Claude Code via 'rtk init -g'",
+                    "homepage": "https://www.rtk-ai.app/",
+                    "requirements": "O install.ps1 roda 'rtk init -g --auto-patch --no-trust-filters' (hook PreToolUse + ~/.claude/RTK.md). O rtk-proxy opcional não é configurado. Só x64.",
+                    "integration": "rtk"
+                },
+                {
+                    "name": "graphify",
+                    "source": "uv-tool",
+                    "package": "graphifyy",
+                    "command": "graphify",
+                    "python": "3.13",
+                    "summary": "Graphify: grafo de conhecimento do código para agentes; instala sua skill no Claude Code ('graphify install')",
+                    "homepage": "https://github.com/Graphify-Labs/graphify",
+                    "requirements": "Instalado com 'uv tool install' (pulado quando o graphify já está no PATH via pip). Gere o grafo de um projeto com /graphify . dentro do Claude Code.",
+                    "integration": "graphify"
+                },
+                {
+                    "name": "headroom",
+                    "source": "uv-tool",
+                    "package": "headroom-ai[mcp]",
+                    "command": "headroom",
+                    "python": "3.13",
+                    "summary": "Headroom: compressão de contexto; registra seu servidor MCP no Claude Code ('headroom mcp install')",
+                    "homepage": "https://github.com/headroomlabs-ai/headroom",
+                    "requirements": "Só o servidor MCP é configurado (--agent claude). O proxy (headroom proxy, ANTHROPIC_BASE_URL) nunca é iniciado nem definido. Confira a conexão com /mcp.",
+                    "integration": "headroom-mcp"
+                },
+                {
+                    "name": "ponytail",
+                    "source": "claude-plugin",
+                    "package": "ponytail@ponytail",
+                    "summary": "Ponytail: modo 'dev sênior preguiçoso' (YAGNI, stdlib primeiro, menor mudança que funciona)",
+                    "homepage": "https://github.com/DietrichGebert/ponytail",
+                    "requirements": "O quadro de tarefas grava uma linha CSV por turno em ~/.config/ponytail/band/ (opção 'ledger'); o webhook fica desligado até você definir um com 'claude plugin configure'."
+                },
+                {
+                    "name": "context-mode",
+                    "source": "claude-plugin",
+                    "package": "context-mode@context-mode",
+                    "summary": "Context Mode: execução em sandbox, busca FTS5 e continuidade de sessão para economizar contexto",
+                    "homepage": "https://github.com/mksglu/context-mode",
+                    "requirements": "O servidor MCP roda em Node.js (main/nodejs-lts é instalado quando falta). Diagnóstico com /ctx-doctor no Claude Code.",
+                    "requires": [
+                        "main/nodejs-lts"
+                    ]
+                },
+                {
+                    "name": "claude-mem",
+                    "source": "claude-plugin",
+                    "package": "claude-mem@thedotmack",
+                    "summary": "Claude-Mem: memória persistente entre sessões do Claude Code",
+                    "homepage": "https://github.com/thedotmack/claude-mem",
+                    "requirements": "Os hooks rodam em Node.js (main/nodejs-lts é instalado quando falta); Bun e uv são instalados pelo plugin na primeira execução. A memória fica em ~/.claude-mem; a telemetria anônima vem ligada ('npx claude-mem telemetry disable'). Diagnóstico com 'npx claude-mem doctor'.",
+                    "requires": [
+                        "main/nodejs-lts"
+                    ]
+                }
+            ]
+        },
+        "all": {
+            "title": "Ambiente Completo",
+            "description": "Ambiente completo: todos os grupos do scoop-security-add (core, ai, terminal, web, recon, passwords, reversing, utilities, claude-extensions, claude-tools).",
+            "includes": [
+                "core",
+                "ai",
+                "terminal",
+                "web",
+                "recon",
+                "passwords",
+                "reversing",
+                "utilities",
+                "claude-extensions",
+                "claude-tools"
+            ]
+        }
+    }
+}

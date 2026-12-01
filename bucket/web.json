@@ -1,0 +1,25 @@
+{
+    "##": "Metapackage generated from groups.json by tools/catalog.py. Edit groups.json, not this file.",
+    "version": "1.0.0",
+    "description": "Web e proxy: OWASP ZAP, Burp Suite, mitmproxy, sqlmap, ffuf, gobuster e nuclei.",
+    "homepage": "https://github.com/bodepika/scoop-security-add",
+    "license": "Unlicense",
+    "url": "https://raw.githubusercontent.com/bodepika/scoop-security-add/HEAD/meta/metapackage.txt",
+    "hash": "b3b7fa1f7c0634cb4bc2d5464140ac7fee441c98c23fcff99f426790a66be207",
+    "depends": [
+        "extras/zaproxy",
+        "extras/mitmproxy",
+        "main/ffuf",
+        "main/gobuster",
+        "main/nuclei",
+        "java/temurin25-jdk",
+        "main/uv"
+    ],
+    "notes": [
+        "scoop-security-add/web (Web e Proxy): zaproxy, mitmproxy, ffuf, gobuster, nuclei.",
+        "Needs an elevated (administrator) PowerShell, so it is not a dependency of this metapackage:",
+        "  burp-suite: scoop install nonportable/burp-suite-np",
+        "Not available through Scoop; install with scripts/install.ps1 -Group web:",
+        "  sqlmap: uv-tool sqlmap"
+    ]
+}

@@ -1,0 +1,19 @@
+{
+    "##": "Metapackage generated from groups.json by tools/catalog.py. Edit groups.json, not this file.",
+    "version": "1.0.0",
+    "description": "Rede e reconhecimento: nmap, Wireshark, subfinder, httpx e amass.",
+    "homepage": "https://github.com/bodepika/scoop-security-add",
+    "license": "Unlicense",
+    "url": "https://raw.githubusercontent.com/bodepika/scoop-security-add/HEAD/meta/metapackage.txt",
+    "hash": "b3b7fa1f7c0634cb4bc2d5464140ac7fee441c98c23fcff99f426790a66be207",
+    "depends": [
+        "main/nmap",
+        "extras/wireshark",
+        "scoop-security-add/subfinder",
+        "scoop-security-add/httpx",
+        "main/amass"
+    ],
+    "notes": [
+        "scoop-security-add/recon (Rede e Reconhecimento): nmap, wireshark, subfinder, httpx, amass."
+    ]
+}

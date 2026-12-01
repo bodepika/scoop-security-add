@@ -1,0 +1,188 @@
+name: Validate
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # Weekly: catch upstream renames/removals in the official buckets.
+    - cron: '17 6 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  manifests:
+    name: Manifests & catalog
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install jsonschema
+        run: python -m pip install --disable-pip-version-check jsonschema
+
+      - name: Validate JSON syntax
+        run: |
+          for f in groups.json bucket/*.json; do
+            python -m json.tool "$f" > /dev/null || { echo "::error file=$f::invalid JSON"; exit 1; }
+          done
+
+      - name: Validate catalog, schema and package references
+        run: python tools/catalog.py validate
+
+  lint:
+    name: PowerShell lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: PSScriptAnalyzer
+        shell: pwsh
+        run: |
+          if (-not (Get-Module -ListAvailable PSScriptAnalyzer)) {
+            Set-PSRepository PSGallery -InstallationPolicy Trusted
+            Install-Module PSScriptAnalyzer -Scope CurrentUser -Force
+          }
+          $issues = foreach ($dir in 'scripts', 'tests', 'setup.ps1') {
+            Invoke-ScriptAnalyzer -Path $dir -Recurse -Settings ./PSScriptAnalyzerSettings.psd1
+          }
+          $issues | Format-Table -AutoSize RuleName, Severity, ScriptName, Line, Message | Out-String -Width 300 | Write-Host
+          if ($issues) { exit 1 }
+
+  script-tests:
+    name: Script tests (${{ matrix.shell }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [pwsh, powershell]
+    steps:
+      - uses: actions/checkout@v5
+      - name: Argument validation, exit codes and dry runs
+        shell: pwsh
+        run: ./tests/Test-Scripts.ps1 -Shell ${{ matrix.shell }}
+
+  scoop-install:
+    # Real installation through Scoop only: 'scoop install scoop-security-add/all'.
+    name: scoop install scoop-security-add/all
+    needs: [manifests, script-tests]
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Scoop
+        shell: pwsh
+        run: ./tests/ci/Install-ScoopForCI.ps1
+      - name: Add buckets (bootstrap.ps1 with this checkout as the scoop-security-add bucket)
+        shell: pwsh
+        run: |
+          ./scripts/bootstrap.ps1 -BucketSource $env:GITHUB_WORKSPACE
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # second run must be a no-op
+          ./scripts/bootstrap.ps1 -BucketSource $env:GITHUB_WORKSPACE
+          exit $LASTEXITCODE
+      - name: scoop install scoop-security-add/all
+        shell: pwsh
+        run: scoop install scoop-security-add/all
+      - name: Verify every Scoop package and metapackage is installed
+        shell: pwsh
+        run: ./tests/ci/Assert-Installed.ps1 -Group all
+      - name: Re-running is a no-op
+        shell: pwsh
+        run: |
+          $out = scoop install scoop-security-add/all 6>&1 2>&1 | Out-String
+          Write-Host $out
+          if ($out -notmatch 'already installed') { throw 'expected "already installed"' }
+      - name: scoop update of a metapackage
+        shell: pwsh
+        run: |
+          scoop update all
+          ./tests/ci/Assert-Installed.ps1 -Group all
+
+  script-install:
+    # Real installation through scripts/install.ps1 (Scoop + own manifests + WinGet) under Windows PowerShell 5.1.
+    name: install.ps1 -Group ai,terminal,recon
+    needs: [manifests, script-tests]
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Scoop
+        shell: pwsh
+        run: ./tests/ci/Install-ScoopForCI.ps1
+      - name: Tool availability
+        shell: pwsh
+        run: |
+          Get-Command winget -ErrorAction SilentlyContinue | Format-Table Name, Source, Version
+          winget --version
+      - name: install.ps1 -Group ai,terminal,recon
+        shell: powershell
+        run: |
+          .\scripts\install.ps1 -Group ai,terminal,recon -BucketSource $env:GITHUB_WORKSPACE
+          "exit=$LASTEXITCODE" | Out-File -FilePath "$env:RUNNER_TEMP\install-exit.txt"
+          exit 0
+      - name: Verify
+        shell: pwsh
+        run: |
+          Write-Host (Get-Content "$env:RUNNER_TEMP\install-exit.txt")
+          ./tests/ci/Assert-Installed.ps1 -Group ai,terminal,recon -External
+      - name: Second run skips everything
+        shell: powershell
+        run: |
+          .\scripts\install.ps1 -Group ai,terminal,recon -BucketSource $env:GITHUB_WORKSPACE
+          exit $LASTEXITCODE
+      - name: -Update upgrades in place
+        shell: powershell
+        run: |
+          .\scripts\install.ps1 -Group ai -Update -BucketSource $env:GITHUB_WORKSPACE
+          exit $LASTEXITCODE
+
+  setup-no-winget:
+    # setup.ps1 as run by 'irm | iex' (script block), forcing the WinGet-free installer route,
+    # plus Claude Code plugins and skills, under PowerShell 7.
+    name: setup.ps1 -NoWinGet + claude-extensions + claude-tools
+    needs: [manifests, script-tests]
+    runs-on: windows-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Scoop
+        shell: pwsh
+        run: ./tests/ci/Install-ScoopForCI.ps1
+      - name: setup.ps1 -Group ai,claude-extensions,claude-tools -NoWinGet
+        shell: pwsh
+        run: |
+          & ([scriptblock]::Create((Get-Content ./setup.ps1 -Raw))) -Group ai,claude-extensions,claude-tools -NoWinGet -SourcePath $env:GITHUB_WORKSPACE -BucketSource $env:GITHUB_WORKSPACE
+          "exit=$LASTEXITCODE" | Out-File -FilePath "$env:RUNNER_TEMP\setup-exit.txt"
+          exit 0
+      - name: Verify (Claude via its per-user installer; no WinGet installs)
+        shell: pwsh
+        run: |
+          Write-Host (Get-Content "$env:RUNNER_TEMP\setup-exit.txt")
+          if (-not (Test-Path HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\AnthropicClaude)) { throw 'Claude per-user install not registered' }
+          $skills = Join-Path $env:USERPROFILE '.claude\skills'
+          if (-not (Get-ChildItem $skills -Directory -Filter 'offensive-*' -ErrorAction SilentlyContinue)) { throw 'Claude-Red skills not copied' }
+          ./tests/ci/Assert-Installed.ps1 -Group ai,claude-extensions,claude-tools -External
+      - name: status.ps1
+        shell: pwsh
+        run: |
+          ./scripts/status.ps1 -Group ai,claude-extensions,claude-tools
+          exit $LASTEXITCODE
+      - name: setup-claude.ps1 -Check (integrations configured, proxy untouched)
+        shell: pwsh
+        run: |
+          ./scripts/setup-claude.ps1 -Check
+          exit $LASTEXITCODE
+      - name: Second run skips everything
+        shell: pwsh
+        run: |
+          ./scripts/install.ps1 -Group ai,claude-extensions,claude-tools -NoWinGet -BucketSource $env:GITHUB_WORKSPACE
+          exit $LASTEXITCODE
+      - name: -Update (Claude Desktop, plugins, skills, uv tools)
+        shell: pwsh
+        run: |
+          ./scripts/install.ps1 -Group ai,claude-extensions,claude-tools -NoWinGet -Update -BucketSource $env:GITHUB_WORKSPACE
+          exit $LASTEXITCODE

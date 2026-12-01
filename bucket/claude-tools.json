@@ -1,0 +1,24 @@
+{
+    "##": "Metapackage generated from groups.json by tools/catalog.py. Edit groups.json, not this file.",
+    "version": "1.0.0",
+    "description": "Economia de tokens/contexto no Claude Code: RTK, Graphify, Headroom MCP, Ponytail, Context Mode e Claude-Mem, instalados e conectados ao Claude Code por scripts/install.ps1 ou scripts/setup-claude.ps1 (o metapackage instala uv, RTK, Claude Code e Git).",
+    "homepage": "https://github.com/bodepika/scoop-security-add",
+    "license": "Unlicense",
+    "url": "https://raw.githubusercontent.com/bodepika/scoop-security-add/HEAD/meta/metapackage.txt",
+    "hash": "b3b7fa1f7c0634cb4bc2d5464140ac7fee441c98c23fcff99f426790a66be207",
+    "depends": [
+        "main/rtk",
+        "main/claude-code",
+        "main/git",
+        "main/uv"
+    ],
+    "notes": [
+        "scoop-security-add/claude-tools (Ferramentas de Token e Contexto do Claude Code): rtk.",
+        "Not available through Scoop; install with scripts/install.ps1 -Group claude-tools:",
+        "  graphify: uv-tool graphifyy",
+        "  headroom: uv-tool headroom-ai[mcp]",
+        "  ponytail: claude-plugin ponytail@ponytail",
+        "  context-mode: claude-plugin context-mode@context-mode",
+        "  claude-mem: claude-plugin claude-mem@thedotmack"
+    ]
+}

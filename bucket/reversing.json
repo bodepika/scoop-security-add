@@ -1,0 +1,22 @@
+{
+    "##": "Metapackage generated from groups.json by tools/catalog.py. Edit groups.json, not this file.",
+    "version": "1.0.0",
+    "description": "Engenharia reversa: Ghidra, x64dbg, radare2, Cutter, HxD, dnSpyEx e Sysinternals.",
+    "homepage": "https://github.com/bodepika/scoop-security-add",
+    "license": "Unlicense",
+    "url": "https://raw.githubusercontent.com/bodepika/scoop-security-add/HEAD/meta/metapackage.txt",
+    "hash": "b3b7fa1f7c0634cb4bc2d5464140ac7fee441c98c23fcff99f426790a66be207",
+    "depends": [
+        "extras/ghidra",
+        "extras/x64dbg",
+        "main/radare2",
+        "extras/cutter",
+        "extras/hxd",
+        "extras/dnspyex",
+        "extras/sysinternals",
+        "java/temurin25-jdk"
+    ],
+    "notes": [
+        "scoop-security-add/reversing (Engenharia Reversa): ghidra, x64dbg, radare2, cutter, hxd, dnspyex, sysinternals."
+    ]
+}

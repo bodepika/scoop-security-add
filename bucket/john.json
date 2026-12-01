@@ -1,0 +1,40 @@
+{
+    "version": "1.9.0-jumbo-1",
+    "description": "John the Ripper jumbo: password security auditing and recovery tool (official Openwall Windows build).",
+    "homepage": "https://www.openwall.com/john/",
+    "license": "GPL-2.0-or-later",
+    "architecture": {
+        "64bit": {
+            "url": "https://www.openwall.com/john/k/john-1.9.0-jumbo-1-win64.zip",
+            "extract_dir": "john-1.9.0-jumbo-1-win64"
+        }
+    },
+    "pre_install": "if (!(Test-Path \"$dir\\run\\john.pot\")) { New-Item \"$dir\\run\\john.pot\" -ItemType File | Out-Null }",
+    "bin": [
+        "run\\john.exe",
+        "run\\zip2john.exe",
+        "run\\rar2john.exe",
+        "run\\gpg2john.exe",
+        "run\\hccap2john.exe",
+        "run\\keepass2john.exe",
+        "run\\putty2john.exe",
+        "run\\wpapcap2john.exe"
+    ],
+    "persist": "run\\john.pot",
+    "notes": [
+        "The Python/Perl *2john scripts (office2john.py, pdf2john.pl, ...) are in $dir\\run and need Python/Perl on PATH.",
+        "Cracked passwords are kept in $persist_dir\\run\\john.pot across updates."
+    ],
+    "checkver": {
+        "url": "https://www.openwall.com/john/",
+        "regex": "john-([\\d.]+-jumbo-\\d+)-win64\\.zip"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://www.openwall.com/john/k/john-$version-win64.zip",
+                "extract_dir": "john-$version-win64"
+            }
+        }
+    }
+}

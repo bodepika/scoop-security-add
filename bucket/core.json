@@ -1,0 +1,18 @@
+{
+    "##": "Metapackage generated from groups.json by tools/catalog.py. Edit groups.json, not this file.",
+    "version": "1.0.0",
+    "description": "Base: Git, 7-Zip, uv (Python) e Eclipse Temurin JDK 25 (Java para ZAP e Ghidra).",
+    "homepage": "https://github.com/bodepika/scoop-security-add",
+    "license": "Unlicense",
+    "url": "https://raw.githubusercontent.com/bodepika/scoop-security-add/HEAD/meta/metapackage.txt",
+    "hash": "b3b7fa1f7c0634cb4bc2d5464140ac7fee441c98c23fcff99f426790a66be207",
+    "depends": [
+        "main/git",
+        "main/7zip",
+        "main/uv",
+        "java/temurin25-jdk"
+    ],
+    "notes": [
+        "scoop-security-add/core (Base): git, 7zip, uv, jdk."
+    ]
+}
